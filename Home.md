@@ -22,7 +22,12 @@ A big part of this project is to document the challenges and solutions to this a
     * https://www.graalvm.org/22.0/reference-manual/native-image/
     * https://www.graalvm.org/22.0/reference-manual/native-image/BuildConfiguration/
     * https://www.graalvm.org/22.0/reference-manual/native-image/Agent/
-* One of the biggest challenges with working with GraalVM is configuring it to include what will be needed at runtime and marking what requires reflection. This is eased by using the Tracing Agent, which is a runtime Java agent that tracks every time reflection is used and stores everything in special config files. The two key ones are resource-config.json and reflect-config.json.
-* The agent is only as thorough as your application run. If your run with the agent skips any classes, methods, even conditional branches, and they would have used reflection, the config files will not get updated and your code can have an error during runtime.
-    * You can see why all GraalVM code seeks to avoid reflection like the plague and why so many libraries are being reworked to be dynamic only during compile-time. 
-* A solution to this is to run the agent when you run your tests, assuming your tests have good coverage. Sadly, I was using Spock for tests (huge Groovy fan), and discovered the agent will include everything for Groovy and Spock, which is way too much to wade through. The file is enormous as it is. 
+
+One of the biggest challenges with working with GraalVM is configuring it to include what will be needed at runtime and marking what requires reflection. This is eased by using the Tracing Agent (see Agent docs above), which is a runtime Java agent that tracks every time reflection or dynamic behavior is used and stores everything in special config files. The two key ones are resource-config.json and reflect-config.json.
+
+However, the agent can only detect these usages during the run. If your run with the agent skips any classes, methods, even conditional branches, and they would have used reflection, the config files will not get updated and your code can have an error during runtime. However, 
+
+You can see why all GraalVM code seeks to avoid reflection like the plague and why so many libraries are being reworked to be dynamic only during compile-time. A solution to this is to run the agent when you run your tests, assuming your tests have good coverage. Sadly, I was using Spock for tests (huge Groovy fan), and discovered the agent will include everything for Groovy and Spock, which is way too much to wade through. The file is enormous as it is. 
+
+## Logging
+My initial choice for logging was [AWS Lambda Powertools](https://awslabs.github.io/aws-lambda-powertools-java/). It looks like a solid library to help you troubleshoot, however, it relies on Log4j 2 which is [not GraalVM friendly](https://issues.apache.org/jira/browse/LOG4J2-2604). 
