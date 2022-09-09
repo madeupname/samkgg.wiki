@@ -16,3 +16,13 @@ A big part of this project is to document the challenges and solutions to this a
 * You want to run WSL 2 to support Docker.
     * This is possibly just my machine, but Docker Desktop makes the "WMI Provider Host" process suck up CPU, blasting the fans, and none of the solutions I've read fix it. YMMV. 
 * Git Bash (MINGW64) seems to support the most commands overall. Cygwin is great, but can't support everything, like Node. There's also Powershell and the Ubuntu shell from WSL 2, but the latter needs Docker Desktop running. Some interactive command line apps only seem to work properly with Powershell.
+
+## GraalVM
+* Minimum docs to read:
+    * https://www.graalvm.org/22.0/reference-manual/native-image/
+    * https://www.graalvm.org/22.0/reference-manual/native-image/BuildConfiguration/
+    * https://www.graalvm.org/22.0/reference-manual/native-image/Agent/
+* One of the biggest challenges with working with GraalVM is configuring it to include what will be needed at runtime and marking what requires reflection. This is eased by using the Tracing Agent, which is a runtime Java agent that tracks every time reflection is used and stores everything in special config files. The two key ones are resource-config.json and reflect-config.json.
+* The agent is only as thorough as your application run. If your run with the agent skips any classes, methods, even conditional branches, and they would have used reflection, the config files will not get updated and your code can have an error during runtime.
+    * You can see why all GraalVM code seeks to avoid reflection like the plague and why so many libraries are being reworked to be dynamic only during compile-time. 
+* A solution to this is to run the agent when you run your tests, assuming your tests have good coverage. Sadly, I was using Spock for tests (huge Groovy fan), and discovered the agent will include everything for Groovy and Spock, which is way too much to wade through. The file is enormous as it is. 
